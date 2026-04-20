@@ -14,7 +14,87 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      credits: {
+        Row: {
+          balance: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      generations: {
+        Row: {
+          created_at: string
+          format: string | null
+          id: string
+          metadata: Json | null
+          prompt: string | null
+          result_url: string | null
+          status: Database["public"]["Enums"]["generation_status"]
+          thumbnail_url: string | null
+          type: Database["public"]["Enums"]["generation_type"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          format?: string | null
+          id?: string
+          metadata?: Json | null
+          prompt?: string | null
+          result_url?: string | null
+          status?: Database["public"]["Enums"]["generation_status"]
+          thumbnail_url?: string | null
+          type: Database["public"]["Enums"]["generation_type"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          format?: string | null
+          id?: string
+          metadata?: Json | null
+          prompt?: string | null
+          result_url?: string | null
+          status?: Database["public"]["Enums"]["generation_status"]
+          thumbnail_url?: string | null
+          type?: Database["public"]["Enums"]["generation_type"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          id: string
+          updated_at: string
+          username: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          id: string
+          updated_at?: string
+          username?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          id?: string
+          updated_at?: string
+          username?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +103,8 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      generation_status: "pending" | "processing" | "completed" | "failed"
+      generation_type: "image" | "video" | "swap"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +231,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      generation_status: ["pending", "processing", "completed", "failed"],
+      generation_type: ["image", "video", "swap"],
+    },
   },
 } as const

@@ -2,13 +2,14 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { ImageIcon, Video, UserSquare2, LayoutGrid, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const items = [
+type Item = { to: string; label: string; icon: typeof Sparkles; exact?: boolean };
+const items: Item[] = [
   { to: "/", label: "Studio", icon: Sparkles, exact: true },
   { to: "/image", label: "Image", icon: ImageIcon },
   { to: "/video", label: "Vidéo", icon: Video },
   { to: "/swap", label: "Swap", icon: UserSquare2 },
   { to: "/gallery", label: "Galerie", icon: LayoutGrid },
-] as const;
+];
 
 export function MobileNav() {
   const { location } = useRouterState();

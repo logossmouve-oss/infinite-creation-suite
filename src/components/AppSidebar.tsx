@@ -3,13 +3,14 @@ import { ImageIcon, Video, UserSquare2, LayoutGrid, Settings, Sparkles, LogOut, 
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
-const navItems = [
+type NavItem = { to: string; label: string; icon: typeof Sparkles; exact?: boolean };
+const navItems: NavItem[] = [
   { to: "/", label: "Studio", icon: Sparkles, exact: true },
   { to: "/image", label: "Image", icon: ImageIcon },
   { to: "/video", label: "Vidéo", icon: Video },
   { to: "/swap", label: "Face Swap", icon: UserSquare2 },
   { to: "/gallery", label: "Galerie", icon: LayoutGrid },
-] as const;
+];
 
 export function AppSidebar() {
   const { user, credits, signOut } = useAuth();

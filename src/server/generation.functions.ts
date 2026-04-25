@@ -67,7 +67,7 @@ async function recordGeneration(opts: {
   resultUrl: string;
   metadata?: Record<string, unknown>;
 }) {
-  const { error } = await supabaseAdmin.from("generations").insert({
+  const row = {
     user_id: opts.userId,
     type: opts.type,
     engine: opts.engine,
@@ -76,8 +76,10 @@ async function recordGeneration(opts: {
     status: "completed",
     result_url: opts.resultUrl,
     thumbnail_url: opts.resultUrl,
-    metadata: opts.metadata ?? {},
-  });
+    metadata: (opts.metadata ?? {}) as never,
+  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (supabaseAdmin.from("generations") as any).insert(row);
   if (error) console.error("DB insert error", error);
 }
 

@@ -1,19 +1,22 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { PageHeader } from "@/components/PageHeader";
-import { Sparkles, Upload, Image as ImageIcon, Wand2, Loader2 } from "lucide-react";
+import { Sparkles, Image as ImageIcon, Wand2, Loader2, Download, Zap, Crown } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { generateImage } from "@/server/generation.functions";
+import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/image")({
   component: ImagePage,
 });
 
 const formats = [
-  { id: "1:1", label: "Carré", w: 80, h: 80 },
-  { id: "16:9", label: "Paysage", w: 96, h: 54 },
-  { id: "9:16", label: "Portrait", w: 54, h: 96 },
-  { id: "4:3", label: "Standard", w: 88, h: 66 },
+  { id: "1:1" as const, label: "Carré", w: 80, h: 80 },
+  { id: "16:9" as const, label: "Paysage", w: 96, h: 54 },
+  { id: "9:16" as const, label: "Portrait", w: 54, h: 96 },
+  { id: "4:3" as const, label: "Standard", w: 88, h: 66 },
 ];
 
 const styles = ["Cinématique", "Photoréaliste", "Illustration", "Anime", "3D Render", "Aquarelle"];
@@ -25,22 +28,43 @@ const samplePrompts = [
 ];
 
 function ImagePage() {
+  const { user, refreshCredits } = useAuth();
+  const navigate = useNavigate();
   const [prompt, setPrompt] = useState("");
-  const [format, setFormat] = useState("1:1");
+  const [format, setFormat] = useState<"1:1" | "16:9" | "9:16" | "4:3">("1:1");
   const [style, setStyle] = useState("Cinématique");
+  const [engine, setEngine] = useState<"standard" | "pro">("standard");
   const [generating, setGenerating] = useState(false);
+  const [resultUrl, setResultUrl] = useState<string | null>(null);
 
-  const handleGenerate = () => {
+  const generate = useServerFn(generateImage);
+
+  const handleGenerate = async () => {
+    if (!user) {
+      toast.error("Connectez-vous pour générer.");
+      navigate({ to: "/auth" });
+      return;
+    }
     if (!prompt.trim()) {
       toast.error("Veuillez entrer un prompt.");
       return;
     }
     setGenerating(true);
-    setTimeout(() => {
+    setResultUrl(null);
+    try {
+      const res = await generate({ data: { prompt, format, style, engine } });
+      setResultUrl(res.url);
+      await refreshCredits();
+      toast.success(`Image générée — ${res.cost} crédit${res.cost > 1 ? "s" : ""} débité${res.cost > 1 ? "s" : ""}.`);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Erreur inconnue";
+      toast.error(msg);
+    } finally {
       setGenerating(false);
-      toast.success("Module en démo — la génération sera connectée à Flux/Replicate.");
-    }, 1800);
+    }
   };
+
+  const cost = engine === "pro" ? 4 : 1;
 
   return (
     <AppLayout>
@@ -52,8 +76,36 @@ function ImagePage() {
         />
 
         <div className="grid lg:grid-cols-[380px_1fr] gap-6">
-          {/* Controls */}
           <div className="space-y-5">
+            <Section title="Moteur">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => setEngine("standard")}
+                  className={`p-3 rounded-lg border text-left transition ${
+                    engine === "standard" ? "border-accent bg-accent/5" : "border-border hover:border-border-strong"
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <Zap className="h-3.5 w-3.5 text-accent" />
+                    <span className="text-xs font-medium">Standard</span>
+                  </div>
+                  <div className="text-[10px] text-muted-foreground">Rapide · 1 crédit</div>
+                </button>
+                <button
+                  onClick={() => setEngine("pro")}
+                  className={`p-3 rounded-lg border text-left transition ${
+                    engine === "pro" ? "border-accent bg-accent/5" : "border-border hover:border-border-strong"
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <Crown className="h-3.5 w-3.5 text-accent" />
+                    <span className="text-xs font-medium">Pro</span>
+                  </div>
+                  <div className="text-[10px] text-muted-foreground">Premium · 4 crédits</div>
+                </button>
+              </div>
+            </Section>
+
             <Section title="Prompt">
               <textarea
                 value={prompt}
@@ -113,29 +165,34 @@ function ImagePage() {
               </div>
             </Section>
 
-            <Section title="Image de référence (optionnel)">
-              <button className="w-full border border-dashed border-border rounded-lg p-6 flex flex-col items-center gap-2 text-muted-foreground hover:border-accent hover:text-foreground transition">
-                <Upload className="h-5 w-5" />
-                <span className="text-xs">Glisser une image ou cliquer</span>
-              </button>
-            </Section>
-
             <button
               onClick={handleGenerate}
               disabled={generating}
               className="w-full py-3 rounded-lg bg-foreground text-background font-medium text-sm hover:opacity-90 transition flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-              {generating ? "Génération en cours…" : "Générer (1 crédit)"}
+              {generating ? "Génération en cours…" : `Générer (${cost} crédit${cost > 1 ? "s" : ""})`}
             </button>
           </div>
 
-          {/* Preview */}
           <div className="rounded-2xl border border-border bg-surface min-h-[600px] flex items-center justify-center grid-bg relative overflow-hidden">
             {generating ? (
               <div className="text-center">
                 <div className="h-16 w-16 mx-auto rounded-full border-2 border-border border-t-accent animate-spin mb-4" />
                 <div className="text-sm text-muted-foreground">L'IA dessine votre vision…</div>
+              </div>
+            ) : resultUrl ? (
+              <div className="relative w-full h-full flex items-center justify-center p-6">
+                <img src={resultUrl} alt={prompt} className="max-w-full max-h-[700px] rounded-lg shadow-2xl" />
+                <a
+                  href={resultUrl}
+                  download
+                  target="_blank"
+                  rel="noreferrer"
+                  className="absolute top-4 right-4 px-3 py-1.5 rounded-lg bg-background/80 backdrop-blur border border-border text-xs flex items-center gap-1.5 hover:bg-background"
+                >
+                  <Download className="h-3.5 w-3.5" /> Télécharger
+                </a>
               </div>
             ) : (
               <div className="text-center px-6">

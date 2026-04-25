@@ -1,31 +1,75 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { PageHeader } from "@/components/PageHeader";
-import { Video, Wand2, Loader2, Film, Image as ImageIcon } from "lucide-react";
+import { Video, Wand2, Loader2, Film, Image as ImageIcon, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
+import { generateVideo } from "@/server/generation.functions";
+import { uploadSource } from "@/server/uploads.functions";
+import { useAuth } from "@/hooks/useAuth";
+import { fileToBase64 } from "@/lib/file-utils";
 
 export const Route = createFileRoute("/video")({
   component: VideoPage,
 });
 
 function VideoPage() {
+  const { user, refreshCredits } = useAuth();
+  const navigate = useNavigate();
   const [mode, setMode] = useState<"text" | "image">("text");
   const [prompt, setPrompt] = useState("");
-  const [duration, setDuration] = useState(5);
-  const [model, setModel] = useState("Luma Dream Machine");
+  const [duration, setDuration] = useState<5 | 10>(5);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [resultUrl, setResultUrl] = useState<string | null>(null);
 
-  const handleGenerate = () => {
-    if (mode === "text" && !prompt.trim()) {
-      toast.error("Veuillez entrer un prompt.");
+  const generate = useServerFn(generateVideo);
+  const upload = useServerFn(uploadSource);
+
+  const handleUpload = async (file: File) => {
+    setUploading(true);
+    try {
+      const { base64, contentType, filename } = await fileToBase64(file);
+      const res = await upload({ data: { dataBase64: base64, contentType, filename } });
+      setImageUrl(res.url);
+      toast.success("Image source importée.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Échec de l'upload");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleGenerate = async () => {
+    if (!user) {
+      toast.error("Connectez-vous pour générer.");
+      navigate({ to: "/auth" });
+      return;
+    }
+    if (!prompt.trim()) {
+      toast.error("Veuillez décrire le mouvement.");
+      return;
+    }
+    if (mode === "image" && !imageUrl) {
+      toast.error("Veuillez importer une image source.");
       return;
     }
     setGenerating(true);
-    setTimeout(() => {
+    setResultUrl(null);
+    try {
+      const res = await generate({
+        data: { prompt, duration, imageUrl: mode === "image" ? imageUrl ?? undefined : undefined },
+      });
+      setResultUrl(res.url);
+      await refreshCredits();
+      toast.success(`Vidéo générée — ${res.cost} crédits débités.`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erreur inconnue");
+    } finally {
       setGenerating(false);
-      toast.success("Module en démo — connectez Luma ou Runway pour activer.");
-    }, 2200);
+    }
   };
 
   return (
@@ -39,7 +83,6 @@ function VideoPage() {
 
         <div className="grid lg:grid-cols-[380px_1fr] gap-6">
           <div className="space-y-5">
-            {/* Mode toggle */}
             <div className="flex gap-1 p-1 bg-surface rounded-lg border border-border">
               {([
                 { id: "text" as const, label: "Texte → Vidéo", icon: Wand2 },
@@ -64,10 +107,24 @@ function VideoPage() {
             {mode === "image" && (
               <div>
                 <Label>Image source</Label>
-                <button className="w-full aspect-video border border-dashed border-border rounded-lg flex flex-col items-center justify-center gap-2 text-muted-foreground hover:border-accent hover:text-foreground transition">
-                  <ImageIcon className="h-6 w-6" />
-                  <span className="text-xs">Importer une image</span>
-                </button>
+                <label className="block w-full aspect-video border border-dashed border-border rounded-lg flex flex-col items-center justify-center gap-2 text-muted-foreground hover:border-accent hover:text-foreground transition cursor-pointer overflow-hidden">
+                  {imageUrl ? (
+                    <img src={imageUrl} alt="source" className="w-full h-full object-cover" />
+                  ) : uploading ? (
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  ) : (
+                    <>
+                      <Upload className="h-6 w-6" />
+                      <span className="text-xs">Importer une image</span>
+                    </>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => e.target.files?.[0] && handleUpload(e.target.files[0])}
+                  />
+                </label>
               </div>
             )}
 
@@ -84,21 +141,15 @@ function VideoPage() {
 
             <div>
               <Label>Modèle</Label>
-              <select
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                className="w-full px-3 py-2.5 bg-input border border-border rounded-lg text-sm focus:outline-none focus:border-accent"
-              >
-                <option>Luma Dream Machine</option>
-                <option>Runway Gen-2</option>
-                <option>Kling AI</option>
-              </select>
+              <div className="px-3 py-2.5 bg-input border border-border rounded-lg text-sm text-muted-foreground">
+                Kling v3 (Replicate)
+              </div>
             </div>
 
             <div>
               <Label>Durée : {duration}s</Label>
               <div className="flex gap-2">
-                {[5, 10].map((d) => (
+                {([5, 10] as const).map((d) => (
                   <button
                     key={d}
                     onClick={() => setDuration(d)}
@@ -118,7 +169,7 @@ function VideoPage() {
               className="w-full py-3 rounded-lg bg-foreground text-background font-medium text-sm hover:opacity-90 transition flex items-center justify-center gap-2 disabled:opacity-60"
             >
               {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Film className="h-4 w-4" />}
-              {generating ? "Animation en cours…" : `Générer (${duration === 10 ? 10 : 5} crédits)`}
+              {generating ? "Animation en cours…" : `Générer (${duration === 10 ? 20 : 10} crédits)`}
             </button>
           </div>
 
@@ -127,9 +178,26 @@ function VideoPage() {
               <div className="text-center">
                 <div className="h-16 w-16 mx-auto rounded-full border-2 border-border border-t-accent animate-spin mb-4" />
                 <div className="text-sm text-muted-foreground">Rendu de la séquence vidéo…</div>
-                <div className="mt-3 w-48 mx-auto h-1 bg-border rounded-full overflow-hidden">
-                  <div className="h-full bg-accent animate-pulse" style={{ width: "60%" }} />
-                </div>
+                <div className="mt-2 text-xs text-muted-foreground">Cela peut prendre 1 à 3 minutes.</div>
+              </div>
+            ) : resultUrl ? (
+              <div className="relative w-full h-full flex items-center justify-center p-6">
+                <video
+                  src={resultUrl}
+                  controls
+                  autoPlay
+                  loop
+                  className="max-w-full max-h-[700px] rounded-lg shadow-2xl"
+                />
+                <a
+                  href={resultUrl}
+                  download
+                  target="_blank"
+                  rel="noreferrer"
+                  className="absolute top-4 right-4 px-3 py-1.5 rounded-lg bg-background/80 backdrop-blur border border-border text-xs flex items-center gap-1.5 hover:bg-background"
+                >
+                  <Download className="h-3.5 w-3.5" /> Télécharger
+                </a>
               </div>
             ) : (
               <div className="text-center px-6">

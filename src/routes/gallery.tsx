@@ -96,13 +96,25 @@ function GalleryPage() {
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filtered.map((item) => (
-              <div key={item.id} className="group rounded-xl border border-border bg-surface overflow-hidden hover:border-border-strong transition">
-                <div className="aspect-square bg-background grid-bg" />
+              <a
+                key={item.id}
+                href={item.result_url ?? "#"}
+                target="_blank"
+                rel="noreferrer"
+                className="group rounded-xl border border-border bg-surface overflow-hidden hover:border-border-strong transition block"
+              >
+                <div className="aspect-square bg-background grid-bg overflow-hidden">
+                  {item.result_url && item.type === "video" ? (
+                    <video src={item.result_url} className="w-full h-full object-cover" muted loop playsInline />
+                  ) : item.result_url ? (
+                    <img src={item.result_url} alt={item.prompt ?? ""} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
+                  ) : null}
+                </div>
                 <div className="p-3">
                   <div className="text-[10px] uppercase tracking-wider text-accent mb-1">{item.type}</div>
                   <p className="text-sm line-clamp-2 text-muted-foreground">{item.prompt ?? "Sans prompt"}</p>
                 </div>
-              </div>
+              </a>
             ))}
           </div>
         )}

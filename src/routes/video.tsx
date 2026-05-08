@@ -18,6 +18,7 @@ function VideoPage() {
   const { user, session, refreshCredits } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"text" | "image">("text");
+  const [model, setModel] = useState<"kling-v3" | "minimax-video-01">("kling-v3");
   const [prompt, setPrompt] = useState("");
   const [duration, setDuration] = useState<5 | 10>(5);
   const [imageUrl, setImageUrl] = useState<string | null>(null);

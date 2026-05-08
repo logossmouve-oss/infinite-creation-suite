@@ -15,7 +15,7 @@ export const Route = createFileRoute("/video")({
 });
 
 function VideoPage() {
-  const { user, refreshCredits } = useAuth();
+  const { user, session, refreshCredits } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"text" | "image">("text");
   const [prompt, setPrompt] = useState("");
@@ -32,7 +32,12 @@ function VideoPage() {
     setUploading(true);
     try {
       const { base64, contentType, filename } = await fileToBase64(file);
-      const res = await upload({ data: { dataBase64: base64, contentType, filename } });
+      const res = await upload({
+        data: { dataBase64: base64, contentType, filename },
+        headers: session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : undefined,
+      });
       setImageUrl(res.url);
       toast.success("Image source importée.");
     } catch (e) {
@@ -61,6 +66,9 @@ function VideoPage() {
     try {
       const res = await generate({
         data: { prompt, duration, imageUrl: mode === "image" ? imageUrl ?? undefined : undefined },
+        headers: session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : undefined,
       });
       setResultUrl(res.url);
       await refreshCredits();

@@ -5,8 +5,8 @@ import { PageHeader } from "@/components/PageHeader";
 import { Upload, UserSquare2, ArrowRight, Loader2, Sparkles, Download } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { generateSwap } from "@/server/generation.functions";
-import { uploadSource } from "@/server/uploads.functions";
+import { generateSwap } from "@/lib/generation.functions";
+import { uploadSource } from "@/lib/uploads.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { fileToBase64 } from "@/lib/file-utils";
 

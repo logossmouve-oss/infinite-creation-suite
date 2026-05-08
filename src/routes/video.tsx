@@ -5,8 +5,8 @@ import { PageHeader } from "@/components/PageHeader";
 import { Video, Wand2, Loader2, Film, Image as ImageIcon, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { generateVideo } from "@/server/generation.functions";
-import { uploadSource } from "@/server/uploads.functions";
+import { generateVideo } from "@/lib/generation.functions";
+import { uploadSource } from "@/lib/uploads.functions";
 import { useAuth } from "@/hooks/useAuth";
 import { fileToBase64 } from "@/lib/file-utils";
 

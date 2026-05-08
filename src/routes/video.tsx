@@ -71,7 +71,7 @@ function VideoPage() {
     setResultUrl(null);
     try {
       const res = await generate({
-        data: { prompt, duration, imageUrl: mode === "image" ? imageUrl ?? undefined : undefined },
+        data: { prompt, duration, model, imageUrl: mode === "image" ? imageUrl ?? undefined : undefined },
         headers: session?.access_token
           ? { Authorization: `Bearer ${session.access_token}` }
           : undefined,

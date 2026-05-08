@@ -45,6 +45,11 @@ function ImagePage() {
       navigate({ to: "/auth" });
       return;
     }
+    if (!session?.access_token) {
+      toast.error("Session expirée. Reconnectez-vous.");
+      navigate({ to: "/auth" });
+      return;
+    }
     if (!prompt.trim()) {
       toast.error("Veuillez entrer un prompt.");
       return;

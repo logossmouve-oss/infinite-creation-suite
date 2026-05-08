@@ -48,6 +48,11 @@ function SwapPage() {
       navigate({ to: "/auth" });
       return;
     }
+    if (!session?.access_token) {
+      toast.error("Session expirée. Reconnectez-vous.");
+      navigate({ to: "/auth" });
+      return;
+    }
     if (!sourceUrl || !targetUrl) {
       toast.error("Importez les deux images.");
       return;

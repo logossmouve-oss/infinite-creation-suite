@@ -28,7 +28,7 @@ const samplePrompts = [
 ];
 
 function ImagePage() {
-  const { user, refreshCredits } = useAuth();
+  const { user, session, refreshCredits } = useAuth();
   const navigate = useNavigate();
   const [prompt, setPrompt] = useState("");
   const [format, setFormat] = useState<"1:1" | "16:9" | "9:16" | "4:3">("1:1");
@@ -45,6 +45,11 @@ function ImagePage() {
       navigate({ to: "/auth" });
       return;
     }
+    if (!session?.access_token) {
+      toast.error("Session expirée. Reconnectez-vous.");
+      navigate({ to: "/auth" });
+      return;
+    }
     if (!prompt.trim()) {
       toast.error("Veuillez entrer un prompt.");
       return;
@@ -52,7 +57,12 @@ function ImagePage() {
     setGenerating(true);
     setResultUrl(null);
     try {
-      const res = await generate({ data: { prompt, format, style, engine } });
+      const res = await generate({
+        data: { prompt, format, style, engine },
+        headers: session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : undefined,
+      });
       setResultUrl(res.url);
       await refreshCredits();
       toast.success(`Image générée — ${res.cost} crédit${res.cost > 1 ? "s" : ""} débité${res.cost > 1 ? "s" : ""}.`);

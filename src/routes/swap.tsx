@@ -15,7 +15,7 @@ export const Route = createFileRoute("/swap")({
 });
 
 function SwapPage() {
-  const { user, refreshCredits } = useAuth();
+  const { user, session, refreshCredits } = useAuth();
   const navigate = useNavigate();
   const [sourceUrl, setSourceUrl] = useState<string | null>(null);
   const [targetUrl, setTargetUrl] = useState<string | null>(null);
@@ -28,7 +28,12 @@ function SwapPage() {
   const handleUpload = async (file: File, kind: "source" | "target") => {
     try {
       const { base64, contentType, filename } = await fileToBase64(file);
-      const res = await upload({ data: { dataBase64: base64, contentType, filename } });
+      const res = await upload({
+        data: { dataBase64: base64, contentType, filename },
+        headers: session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : undefined,
+      });
       if (kind === "source") setSourceUrl(res.url);
       else setTargetUrl(res.url);
       toast.success(`${kind === "source" ? "Source" : "Cible"} importée.`);
@@ -43,6 +48,11 @@ function SwapPage() {
       navigate({ to: "/auth" });
       return;
     }
+    if (!session?.access_token) {
+      toast.error("Session expirée. Reconnectez-vous.");
+      navigate({ to: "/auth" });
+      return;
+    }
     if (!sourceUrl || !targetUrl) {
       toast.error("Importez les deux images.");
       return;
@@ -50,7 +60,12 @@ function SwapPage() {
     setRunning(true);
     setResultUrl(null);
     try {
-      const res = await swap({ data: { sourceUrl, targetUrl } });
+      const res = await swap({
+        data: { sourceUrl, targetUrl },
+        headers: session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : undefined,
+      });
       setResultUrl(res.url);
       await refreshCredits();
       toast.success(`Swap réalisé — ${res.cost} crédits débités.`);

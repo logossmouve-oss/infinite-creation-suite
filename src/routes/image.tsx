@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Sparkles, Image as ImageIcon, Wand2, Loader2, Download, Zap, Crown } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { generateImage } from "@/server/generation.functions";
+import { generateImage } from "@/lib/generation.functions";
 import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/image")({

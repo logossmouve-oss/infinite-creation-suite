@@ -245,6 +245,7 @@ export const generateVideo = createServerFn({ method: "POST" })
       prompt: z.string().min(3).max(2000),
       duration: z.number().int().min(5).max(10).default(5),
       imageUrl: z.string().url().optional(),
+      model: z.enum(["kling-v3", "minimax-video-01"]).default("kling-v3"),
     })
   )
   .handler(async ({ data, context }) => {
@@ -252,13 +253,21 @@ export const generateVideo = createServerFn({ method: "POST" })
     const cost = COSTS.video * (data.duration === 10 ? 2 : 1);
     const balance = await ensureCredits(userId, cost);
 
-    const input: Record<string, unknown> = {
-      prompt: data.prompt,
-      duration: data.duration,
-    };
-    if (data.imageUrl) input.start_image = data.imageUrl;
+    let modelSlug: string;
+    const input: Record<string, unknown> = { prompt: data.prompt };
 
-    const output = await runReplicate("kwaivgi/kling-v3-video", input);
+    if (data.model === "minimax-video-01") {
+      // Minimax video-01: ~6s fixe, supporte first_frame_image
+      modelSlug = "minimax/video-01";
+      input.prompt_optimizer = true;
+      if (data.imageUrl) input.first_frame_image = data.imageUrl;
+    } else {
+      modelSlug = "kwaivgi/kling-v3-video";
+      input.duration = data.duration;
+      if (data.imageUrl) input.start_image = data.imageUrl;
+    }
+
+    const output = await runReplicate(modelSlug, input);
     const videoUrl = Array.isArray(output) ? (output[0] as string) : (output as string);
     if (!videoUrl || typeof videoUrl !== "string") throw new Error("Réponse vidéo invalide");
 
@@ -268,7 +277,7 @@ export const generateVideo = createServerFn({ method: "POST" })
     await recordGeneration({
       userId,
       type: "video",
-      engine: "kling-v3",
+      engine: data.model,
       prompt: data.prompt,
       format: `${data.duration}s`,
       resultUrl: publicUrl,

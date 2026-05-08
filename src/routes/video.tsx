@@ -18,6 +18,7 @@ function VideoPage() {
   const { user, session, refreshCredits } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"text" | "image">("text");
+  const [model, setModel] = useState<"kling-v3" | "minimax-video-01">("kling-v3");
   const [prompt, setPrompt] = useState("");
   const [duration, setDuration] = useState<5 | 10>(5);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -70,7 +71,7 @@ function VideoPage() {
     setResultUrl(null);
     try {
       const res = await generate({
-        data: { prompt, duration, imageUrl: mode === "image" ? imageUrl ?? undefined : undefined },
+        data: { prompt, duration, model, imageUrl: mode === "image" ? imageUrl ?? undefined : undefined },
         headers: session?.access_token
           ? { Authorization: `Bearer ${session.access_token}` }
           : undefined,
@@ -154,8 +155,22 @@ function VideoPage() {
 
             <div>
               <Label>Modèle</Label>
-              <div className="px-3 py-2.5 bg-input border border-border rounded-lg text-sm text-muted-foreground">
-                Kling v3 (Replicate)
+              <div className="grid grid-cols-2 gap-2">
+                {([
+                  { id: "kling-v3" as const, label: "Kling v3", hint: "Cinématique" },
+                  { id: "minimax-video-01" as const, label: "Minimax v01", hint: "Rapide" },
+                ]).map((m) => (
+                  <button
+                    key={m.id}
+                    onClick={() => setModel(m.id)}
+                    className={`py-2 px-3 rounded-lg border text-sm transition text-left ${
+                      model === m.id ? "border-accent bg-accent/5" : "border-border hover:border-border-strong"
+                    }`}
+                  >
+                    <div className="font-medium">{m.label}</div>
+                    <div className="text-[10px] text-muted-foreground">{m.hint}</div>
+                  </button>
+                ))}
               </div>
             </div>
 

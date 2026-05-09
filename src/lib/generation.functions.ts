@@ -304,14 +304,14 @@ export const generateSwap = createServerFn({ method: "POST" })
     const cost = COSTS.swap;
     const balance = await ensureCredits(userId, cost);
 
-    // Using a popular face-swap model on Replicate
-    const output = await runReplicate(
-      "cdingram/face-swap:d1d6ea8c8be89d664a07a457526f7128109dee7030fdac424788d762c71ed111",
-      {
-        input_image: data.targetUrl,
-        swap_image: data.sourceUrl,
-      }
-    );
+    // Face-swap model actif sur Replicate (easel/advanced-face-swap)
+    const output = await runReplicate("easel/advanced-face-swap", {
+      target_image: data.targetUrl,
+      swap_image: data.sourceUrl,
+      hair_source: "target",
+      user_gender: "default",
+      user_b_gender: "default",
+    });
     const url = Array.isArray(output) ? (output[0] as string) : (output as string);
     if (!url || typeof url !== "string") throw new Error("Réponse swap invalide");
 

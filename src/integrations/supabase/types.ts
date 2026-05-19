@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      credit_packages: {
+        Row: {
+          active: boolean
+          created_at: string
+          credits: number
+          currency: string
+          description: string | null
+          id: string
+          name: string
+          price: number
+          sort_order: number
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          credits: number
+          currency?: string
+          description?: string | null
+          id?: string
+          name: string
+          price: number
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          credits?: number
+          currency?: string
+          description?: string | null
+          id?: string
+          name?: string
+          price?: number
+          sort_order?: number
+        }
+        Relationships: []
+      }
       credits: {
         Row: {
           balance: number
@@ -74,6 +110,36 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_webhook_logs: {
+        Row: {
+          error: string | null
+          id: string
+          payload: Json
+          processed: boolean
+          provider: string
+          received_at: string
+          signature: string | null
+        }
+        Insert: {
+          error?: string | null
+          id?: string
+          payload: Json
+          processed?: boolean
+          provider: string
+          received_at?: string
+          signature?: string | null
+        }
+        Update: {
+          error?: string | null
+          id?: string
+          payload?: Json
+          processed?: boolean
+          provider?: string
+          received_at?: string
+          signature?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -98,14 +164,102 @@ export type Database = {
         }
         Relationships: []
       }
+      transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          credits_added: number
+          currency: string
+          id: string
+          metadata: Json | null
+          package_id: string | null
+          payment_method: string | null
+          provider: string
+          provider_transaction_id: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          credits_added: number
+          currency?: string
+          id?: string
+          metadata?: Json | null
+          package_id?: string | null
+          payment_method?: string | null
+          provider: string
+          provider_transaction_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          credits_added?: number
+          currency?: string
+          id?: string
+          metadata?: Json | null
+          package_id?: string | null
+          payment_method?: string | null
+          provider?: string
+          provider_transaction_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transactions_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "credit_packages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      add_credits_from_payment: {
+        Args: { _transaction_id: string }
+        Returns: boolean
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
+      app_role: "admin" | "moderator" | "user"
       generation_status: "pending" | "processing" | "completed" | "failed"
       generation_type: "image" | "video" | "swap"
     }
@@ -235,6 +389,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      app_role: ["admin", "moderator", "user"],
       generation_status: ["pending", "processing", "completed", "failed"],
       generation_type: ["image", "video", "swap"],
     },

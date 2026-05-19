@@ -12,10 +12,14 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as VideoRouteImport } from './routes/video'
 import { Route as SwapRouteImport } from './routes/swap'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as ImageRouteImport } from './routes/image'
 import { Route as GalleryRouteImport } from './routes/gallery'
+import { Route as BillingRouteImport } from './routes/billing'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CheckoutSuccessRouteImport } from './routes/checkout.success'
+import { Route as ApiPublicCinetpayWebhookRouteImport } from './routes/api/public/cinetpay-webhook'
 
 const VideoRoute = VideoRouteImport.update({
   id: '/video',
@@ -32,6 +36,11 @@ const SettingsRoute = SettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ImageRoute = ImageRouteImport.update({
   id: '/image',
   path: '/image',
@@ -40,6 +49,11 @@ const ImageRoute = ImageRouteImport.update({
 const GalleryRoute = GalleryRouteImport.update({
   id: '/gallery',
   path: '/gallery',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BillingRoute = BillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -52,66 +66,112 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CheckoutSuccessRoute = CheckoutSuccessRouteImport.update({
+  id: '/checkout/success',
+  path: '/checkout/success',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicCinetpayWebhookRoute =
+  ApiPublicCinetpayWebhookRouteImport.update({
+    id: '/api/public/cinetpay-webhook',
+    path: '/api/public/cinetpay-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/billing': typeof BillingRoute
   '/gallery': typeof GalleryRoute
   '/image': typeof ImageRoute
+  '/pricing': typeof PricingRoute
   '/settings': typeof SettingsRoute
   '/swap': typeof SwapRoute
   '/video': typeof VideoRoute
+  '/checkout/success': typeof CheckoutSuccessRoute
+  '/api/public/cinetpay-webhook': typeof ApiPublicCinetpayWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/billing': typeof BillingRoute
   '/gallery': typeof GalleryRoute
   '/image': typeof ImageRoute
+  '/pricing': typeof PricingRoute
   '/settings': typeof SettingsRoute
   '/swap': typeof SwapRoute
   '/video': typeof VideoRoute
+  '/checkout/success': typeof CheckoutSuccessRoute
+  '/api/public/cinetpay-webhook': typeof ApiPublicCinetpayWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/billing': typeof BillingRoute
   '/gallery': typeof GalleryRoute
   '/image': typeof ImageRoute
+  '/pricing': typeof PricingRoute
   '/settings': typeof SettingsRoute
   '/swap': typeof SwapRoute
   '/video': typeof VideoRoute
+  '/checkout/success': typeof CheckoutSuccessRoute
+  '/api/public/cinetpay-webhook': typeof ApiPublicCinetpayWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/auth'
+    | '/billing'
     | '/gallery'
     | '/image'
+    | '/pricing'
     | '/settings'
     | '/swap'
     | '/video'
+    | '/checkout/success'
+    | '/api/public/cinetpay-webhook'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/gallery' | '/image' | '/settings' | '/swap' | '/video'
+  to:
+    | '/'
+    | '/auth'
+    | '/billing'
+    | '/gallery'
+    | '/image'
+    | '/pricing'
+    | '/settings'
+    | '/swap'
+    | '/video'
+    | '/checkout/success'
+    | '/api/public/cinetpay-webhook'
   id:
     | '__root__'
     | '/'
     | '/auth'
+    | '/billing'
     | '/gallery'
     | '/image'
+    | '/pricing'
     | '/settings'
     | '/swap'
     | '/video'
+    | '/checkout/success'
+    | '/api/public/cinetpay-webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
+  BillingRoute: typeof BillingRoute
   GalleryRoute: typeof GalleryRoute
   ImageRoute: typeof ImageRoute
+  PricingRoute: typeof PricingRoute
   SettingsRoute: typeof SettingsRoute
   SwapRoute: typeof SwapRoute
   VideoRoute: typeof VideoRoute
+  CheckoutSuccessRoute: typeof CheckoutSuccessRoute
+  ApiPublicCinetpayWebhookRoute: typeof ApiPublicCinetpayWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -137,6 +197,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/image': {
       id: '/image'
       path: '/image'
@@ -149,6 +216,13 @@ declare module '@tanstack/react-router' {
       path: '/gallery'
       fullPath: '/gallery'
       preLoaderRoute: typeof GalleryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/billing': {
+      id: '/billing'
+      path: '/billing'
+      fullPath: '/billing'
+      preLoaderRoute: typeof BillingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -165,27 +239,36 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/checkout/success': {
+      id: '/checkout/success'
+      path: '/checkout/success'
+      fullPath: '/checkout/success'
+      preLoaderRoute: typeof CheckoutSuccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/cinetpay-webhook': {
+      id: '/api/public/cinetpay-webhook'
+      path: '/api/public/cinetpay-webhook'
+      fullPath: '/api/public/cinetpay-webhook'
+      preLoaderRoute: typeof ApiPublicCinetpayWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
+  BillingRoute: BillingRoute,
   GalleryRoute: GalleryRoute,
   ImageRoute: ImageRoute,
+  PricingRoute: PricingRoute,
   SettingsRoute: SettingsRoute,
   SwapRoute: SwapRoute,
   VideoRoute: VideoRoute,
+  CheckoutSuccessRoute: CheckoutSuccessRoute,
+  ApiPublicCinetpayWebhookRoute: ApiPublicCinetpayWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}

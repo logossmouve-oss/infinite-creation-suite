@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { AppLayout } from "@/components/AppLayout";
 import { PageHeader } from "@/components/PageHeader";
 import { useAuth } from "@/hooks/useAuth";
@@ -28,9 +28,9 @@ function SettingsPage() {
                 <div className="font-display text-3xl font-semibold">{credits}</div>
                 <div className="text-xs text-muted-foreground mt-0.5">crédits restants ce mois-ci</div>
               </div>
-              <button className="px-4 py-2 rounded-lg bg-foreground text-background text-sm font-medium hover:opacity-90 transition">
+              <Link to="/pricing" className="px-4 py-2 rounded-lg bg-foreground text-background text-sm font-medium hover:opacity-90 transition">
                 Acheter des crédits
-              </button>
+              </Link>
             </div>
           </Card>
 

@@ -1,10 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
-// Liste publique des packs actifs
 export const listPackages = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("credit_packages")
     .select("id, name, description, price, currency, credits, sort_order")
@@ -14,12 +13,10 @@ export const listPackages = createServerFn({ method: "GET" }).handler(async () =
   return { packages: data ?? [] };
 });
 
-// Historique de transactions de l'utilisateur connecté
 export const getMyTransactions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const { supabase } = context;
-    const { data, error } = await supabase
+    const { data, error } = await context.supabase
       .from("transactions")
       .select("id, provider, amount, currency, credits_added, payment_method, status, created_at")
       .order("created_at", { ascending: false })
@@ -28,84 +25,61 @@ export const getMyTransactions = createServerFn({ method: "GET" })
     return { transactions: data ?? [] };
   });
 
-// Crée une transaction pending + initialise un paiement CinetPay
+// Crée une transaction pending + initialise un paiement Notch Pay
 export const createPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ packageId: z.string().uuid() }).parse(input))
+  .inputValidator((input) =>
+    z.object({ packageId: z.string().uuid(), origin: z.string().url() }).parse(input),
+  )
   .handler(async ({ data, context }) => {
-    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { userId, claims } = context as any;
+    const key = process.env.NOTCHPAY_PUBLIC_KEY;
+    if (!key) throw new Error("Notch Pay non configuré");
 
-    // 1. Récupère le pack
-    const { data: pkg, error: pkgErr } = await supabaseAdmin
-      .from("credit_packages")
-      .select("*")
-      .eq("id", data.packageId)
-      .eq("active", true)
-      .single();
-    if (pkgErr || !pkg) throw new Error("Pack introuvable");
+    const { data: pkg } = await supabaseAdmin
+      .from("credit_packages").select("*")
+      .eq("id", data.packageId).eq("active", true).single();
+    if (!pkg) throw new Error("Pack introuvable");
 
-    // 2. Crée la transaction pending (via admin pour bypass RLS et set user_id)
     const { data: tx, error: txErr } = await supabaseAdmin
       .from("transactions")
       .insert({
-        user_id: userId,
-        package_id: pkg.id,
-        provider: "cinetpay",
-        amount: pkg.price,
-        currency: pkg.currency,
-        credits_added: pkg.credits,
-        status: "pending",
+        user_id: userId, package_id: pkg.id, provider: "notchpay",
+        amount: pkg.price, currency: pkg.currency, credits_added: pkg.credits, status: "pending",
       })
-      .select()
-      .single();
+      .select().single();
     if (txErr || !tx) throw new Error(txErr?.message ?? "Erreur création transaction");
 
-    // 3. Appel CinetPay
-    const apiKey = process.env.CINETPAY_API_KEY;
-    const siteId = process.env.CINETPAY_SITE_ID;
-    const notifyUrl = process.env.CINETPAY_NOTIFY_URL; // URL publique du webhook
-    const returnUrl = process.env.CINETPAY_RETURN_URL ?? "https://example.com/checkout/success";
-
-    if (!apiKey || !siteId || !notifyUrl) {
-      // Mode dégradé : pas de clé → on retourne quand même la transaction mais sans URL
-      return {
-        transactionId: tx.id,
-        paymentUrl: null,
-        error: "CinetPay non configuré (CINETPAY_API_KEY / SITE_ID / NOTIFY_URL manquants)",
-      };
-    }
-
-    const payload = {
-      apikey: apiKey,
-      site_id: siteId,
-      transaction_id: tx.id,
-      amount: Number(pkg.price),
-      currency: pkg.currency,
-      description: `Pack ${pkg.name} — ${pkg.credits} crédits`,
-      notify_url: notifyUrl,
-      return_url: returnUrl,
-      channels: "MOBILE_MONEY",
-      metadata: tx.id,
-    };
-
-    const resp = await fetch("https://api-checkout.cinetpay.com/v2/payment", {
+    const resp = await fetch("https://api.notchpay.co/payments", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      headers: { Authorization: key, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        amount: Number(pkg.price),
+        currency: pkg.currency,
+        customer: { email: claims?.email ?? undefined },
+        description: `Pack ${pkg.name} — ${pkg.credits} crédits`,
+        callback: `${data.origin}/checkout/success`,
+        reference: tx.id,
+      }),
     });
-    const json: any = await resp.json();
-
-    if (json?.code !== "201" || !json?.data?.payment_url) {
-      await supabaseAdmin
-        .from("transactions")
-        .update({ status: "failed", metadata: { cinetpay_init_error: json } })
-        .eq("id", tx.id);
-      throw new Error(json?.message ?? "Erreur initialisation CinetPay");
+    const json: any = await resp.json().catch(() => ({}));
+    if (!resp.ok || !json?.authorization_url) {
+      await supabaseAdmin.from("transactions")
+        .update({ status: "failed", metadata: { notchpay_init_error: json } }).eq("id", tx.id);
+      throw new Error(json?.message ?? "Erreur initialisation Notch Pay");
     }
+    return { transactionId: tx.id, paymentUrl: json.authorization_url as string };
+  });
 
-    return {
-      transactionId: tx.id,
-      paymentUrl: json.data.payment_url as string,
-      error: null,
-    };
+// Vérifie le paiement au retour de Notch Pay
+export const verifyPayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ reference: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { data: own } = await context.supabase
+      .from("transactions").select("id").eq("id", data.reference).maybeSingle();
+    if (!own) return { status: "not_found" as const };
+    const { verifyAndCreditNotchPay } = await import("./notchpay.server");
+    return verifyAndCreditNotchPay(data.reference);
   });

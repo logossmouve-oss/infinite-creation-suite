@@ -13,7 +13,7 @@ export const Route = createFileRoute("/pricing")({
   head: () => ({
     meta: [
       { title: "Tarifs — Acheter des crédits" },
-      { name: "description", content: "Achetez des crédits via Mobile Money (Orange, MTN, Wave, Moov)." },
+      { name: "description", content: "Achetez des crédits via Notch Pay : Orange Money, MTN MoMo, carte." },
     ],
   }),
 });
@@ -30,12 +30,12 @@ function PricingPage() {
   });
 
   const mutation = useMutation({
-    mutationFn: (packageId: string) => pay({ data: { packageId } }),
+    mutationFn: (packageId: string) => pay({ data: { packageId, origin: window.location.origin } }),
     onSuccess: (res) => {
       if (res.paymentUrl) {
         window.location.href = res.paymentUrl;
       } else {
-        toast.error(res.error ?? "Paiement non disponible");
+        toast.error("Paiement non disponible");
       }
     },
     onError: (err: any) => toast.error(err.message ?? "Erreur paiement"),
@@ -47,7 +47,7 @@ function PricingPage() {
         <PageHeader
           eyebrow="Tarifs"
           title="Achetez des crédits"
-          description="Payez par Mobile Money — Orange, MTN, Wave, Moov. Crédits ajoutés instantanément."
+          description="Payez par Mobile Money (Orange, MTN) ou carte via Notch Pay. Crédits ajoutés instantanément."
         />
 
         {isLoading ? (

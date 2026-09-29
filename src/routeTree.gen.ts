@@ -19,7 +19,7 @@ import { Route as BillingRouteImport } from './routes/billing'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CheckoutSuccessRouteImport } from './routes/checkout.success'
-import { Route as ApiPublicCinetpayWebhookRouteImport } from './routes/api/public/cinetpay-webhook'
+import { Route as ApiPublicNotchpayWebhookRouteImport } from './routes/api/public/notchpay-webhook'
 
 const VideoRoute = VideoRouteImport.update({
   id: '/video',
@@ -71,10 +71,10 @@ const CheckoutSuccessRoute = CheckoutSuccessRouteImport.update({
   path: '/checkout/success',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicCinetpayWebhookRoute =
-  ApiPublicCinetpayWebhookRouteImport.update({
-    id: '/api/public/cinetpay-webhook',
-    path: '/api/public/cinetpay-webhook',
+const ApiPublicNotchpayWebhookRoute =
+  ApiPublicNotchpayWebhookRouteImport.update({
+    id: '/api/public/notchpay-webhook',
+    path: '/api/public/notchpay-webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -89,7 +89,7 @@ export interface FileRoutesByFullPath {
   '/swap': typeof SwapRoute
   '/video': typeof VideoRoute
   '/checkout/success': typeof CheckoutSuccessRoute
-  '/api/public/cinetpay-webhook': typeof ApiPublicCinetpayWebhookRoute
+  '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -102,7 +102,7 @@ export interface FileRoutesByTo {
   '/swap': typeof SwapRoute
   '/video': typeof VideoRoute
   '/checkout/success': typeof CheckoutSuccessRoute
-  '/api/public/cinetpay-webhook': typeof ApiPublicCinetpayWebhookRoute
+  '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,7 +116,7 @@ export interface FileRoutesById {
   '/swap': typeof SwapRoute
   '/video': typeof VideoRoute
   '/checkout/success': typeof CheckoutSuccessRoute
-  '/api/public/cinetpay-webhook': typeof ApiPublicCinetpayWebhookRoute
+  '/api/public/notchpay-webhook': typeof ApiPublicNotchpayWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,7 +131,7 @@ export interface FileRouteTypes {
     | '/swap'
     | '/video'
     | '/checkout/success'
-    | '/api/public/cinetpay-webhook'
+    | '/api/public/notchpay-webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -144,7 +144,7 @@ export interface FileRouteTypes {
     | '/swap'
     | '/video'
     | '/checkout/success'
-    | '/api/public/cinetpay-webhook'
+    | '/api/public/notchpay-webhook'
   id:
     | '__root__'
     | '/'
@@ -157,7 +157,7 @@ export interface FileRouteTypes {
     | '/swap'
     | '/video'
     | '/checkout/success'
-    | '/api/public/cinetpay-webhook'
+    | '/api/public/notchpay-webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -171,7 +171,7 @@ export interface RootRouteChildren {
   SwapRoute: typeof SwapRoute
   VideoRoute: typeof VideoRoute
   CheckoutSuccessRoute: typeof CheckoutSuccessRoute
-  ApiPublicCinetpayWebhookRoute: typeof ApiPublicCinetpayWebhookRoute
+  ApiPublicNotchpayWebhookRoute: typeof ApiPublicNotchpayWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -246,11 +246,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutSuccessRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/cinetpay-webhook': {
-      id: '/api/public/cinetpay-webhook'
-      path: '/api/public/cinetpay-webhook'
-      fullPath: '/api/public/cinetpay-webhook'
-      preLoaderRoute: typeof ApiPublicCinetpayWebhookRouteImport
+    '/api/public/notchpay-webhook': {
+      id: '/api/public/notchpay-webhook'
+      path: '/api/public/notchpay-webhook'
+      fullPath: '/api/public/notchpay-webhook'
+      preLoaderRoute: typeof ApiPublicNotchpayWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -267,7 +267,7 @@ const rootRouteChildren: RootRouteChildren = {
   SwapRoute: SwapRoute,
   VideoRoute: VideoRoute,
   CheckoutSuccessRoute: CheckoutSuccessRoute,
-  ApiPublicCinetpayWebhookRoute: ApiPublicCinetpayWebhookRoute,
+  ApiPublicNotchpayWebhookRoute: ApiPublicNotchpayWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

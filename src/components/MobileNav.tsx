@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ImageIcon, Video, UserSquare2, LayoutGrid, Sparkles } from "lucide-react";
+import { ImageIcon, Video, UserSquare2, LayoutGrid, Sparkles, CreditCard } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Item = { to: string; label: string; icon: typeof Sparkles; exact?: boolean };
@@ -9,6 +9,7 @@ const items: Item[] = [
   { to: "/video", label: "Vidéo", icon: Video },
   { to: "/swap", label: "Swap", icon: UserSquare2 },
   { to: "/gallery", label: "Galerie", icon: LayoutGrid },
+  { to: "/pricing", label: "Tarifs", icon: CreditCard },
 ];
 
 export function MobileNav() {
@@ -16,7 +17,7 @@ export function MobileNav() {
   const path = location.pathname;
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 glass-strong border-t border-border">
-      <div className="grid grid-cols-5 gap-1 px-2 py-2">
+      <div className="grid grid-cols-6 gap-1 px-2 py-2">
         {items.map((it) => {
           const active = it.exact ? path === it.to : path.startsWith(it.to);
           const Icon = it.icon;

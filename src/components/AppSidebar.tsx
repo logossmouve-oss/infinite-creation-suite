@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ImageIcon, Video, UserSquare2, LayoutGrid, Settings, Sparkles, LogOut, Coins } from "lucide-react";
+import { ImageIcon, Video, UserSquare2, LayoutGrid, Settings, Sparkles, LogOut, Coins, CreditCard } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 
@@ -10,6 +10,7 @@ const navItems: NavItem[] = [
   { to: "/video", label: "Vidéo", icon: Video },
   { to: "/swap", label: "Face Swap", icon: UserSquare2 },
   { to: "/gallery", label: "Galerie", icon: LayoutGrid },
+  { to: "/pricing", label: "Tarifs", icon: CreditCard },
 ];
 
 export function AppSidebar() {
@@ -64,9 +65,12 @@ export function AppSidebar() {
             <Coins className="h-3.5 w-3.5 text-accent" />
           </div>
           <div className="font-display text-2xl font-semibold">{credits}</div>
-          <button className="mt-2 w-full text-xs py-1.5 rounded-md bg-foreground text-background font-medium hover:opacity-90 transition">
+          <Link
+            to="/pricing"
+            className="mt-2 block w-full text-center text-xs py-1.5 rounded-md bg-foreground text-background font-medium hover:opacity-90 transition"
+          >
             Recharger
-          </button>
+          </Link>
         </div>
       </div>
 

@@ -22,7 +22,7 @@ function PricingPage() {
   const fetchPackages = useServerFn(listPackages);
   const pay = useServerFn(createPayment);
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, session } = useAuth();
 
   const { data, isLoading } = useQuery({
     queryKey: ["credit-packages"],
@@ -30,15 +30,28 @@ function PricingPage() {
   });
 
   const mutation = useMutation({
-    mutationFn: (packageId: string) => pay({ data: { packageId, origin: window.location.origin } }),
+    mutationFn: async (packageId: string) => {
+      if (!session?.access_token) throw new Error("Session expirée. Reconnectez-vous.");
+      try {
+        return await pay({
+          data: { packageId, origin: window.location.origin },
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+      } catch (e) {
+        if (e instanceof Response) {
+          throw new Error(e.status === 401 ? "Session expirée. Reconnectez-vous." : `Erreur paiement (${e.status})`);
+        }
+        throw e;
+      }
+    },
     onSuccess: (res) => {
-      if (res.paymentUrl) {
+      if (res?.paymentUrl) {
         window.location.href = res.paymentUrl;
       } else {
         toast.error("Paiement non disponible");
       }
     },
-    onError: (err: any) => toast.error(err.message ?? "Erreur paiement"),
+    onError: (err: any) => toast.error(err?.message ?? "Erreur paiement"),
   });
 
   return (

@@ -17,16 +17,19 @@ export const Route = createFileRoute("/checkout/success")({
 function SuccessPage() {
   const { reference } = Route.useSearch();
   const verify = useServerFn(verifyPayment);
-  const { user, refreshCredits } = useAuth();
+  const { user, session, refreshCredits } = useAuth();
   const [status, setStatus] = useState<string>("checking");
 
   useEffect(() => {
-    if (!reference || !user) return;
+    if (!reference || !user || !session?.access_token) return;
     let tries = 0;
     let stop = false;
     const run = async () => {
       try {
-        const r = await verify({ data: { reference } });
+        const r = await verify({
+          data: { reference },
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
         if (stop) return;
         setStatus(r.status);
         if (r.status === "paid") refreshCredits();

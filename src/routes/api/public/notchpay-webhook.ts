@@ -12,8 +12,8 @@ export const Route = createFileRoute("/api/public/notchpay-webhook")({
           provider: "notchpay", payload: event, signature: request.headers.get("x-notch-signature"),
         });
         const reference: string | undefined =
-          event?.data?.merchant_reference ?? event?.data?.reference ?? event?.reference;
-        if (!reference || !/^[0-9a-f-]{36}$/i.test(reference)) return new Response("ignored");
+          event?.data?.reference ?? event?.data?.merchant_reference ?? event?.reference;
+        if (!reference || !/^[0-9a-z._-]{8,80}$/i.test(reference)) return new Response("ignored");
         // Le payload n'est pas cru : on revérifie auprès de Notch Pay
         const { verifyAndCreditNotchPay } = await import("@/lib/notchpay.server");
         await verifyAndCreditNotchPay(reference);

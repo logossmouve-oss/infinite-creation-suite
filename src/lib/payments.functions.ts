@@ -69,6 +69,11 @@ export const createPayment = createServerFn({ method: "POST" })
         .update({ status: "failed", metadata: { notchpay_init_error: json } }).eq("id", tx.id);
       throw new Error(json?.message ?? "Erreur initialisation Notch Pay");
     }
+    const notchRef: string | undefined = json?.transaction?.reference;
+    if (notchRef) {
+      await supabaseAdmin.from("transactions")
+        .update({ provider_transaction_id: notchRef }).eq("id", tx.id);
+    }
     return { transactionId: tx.id, paymentUrl: json.authorization_url as string };
   });
 
